@@ -1,0 +1,23 @@
+name: Publicar
+on:
+  push:
+    branches: [publicar]
+permissions:
+  contents: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar y publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          n=$(jq -er .version version.json)
+          nombre=$(jq -er .nombre version.json)
+          echo "$(jq -er .sha256 version.json)  MiAutoBox.apk" | sha256sum -c
+          test "$(stat -c %s MiAutoBox.apk)" = "$(jq -er .tamano version.json)"
+          # La página se publica con todo dentro: nadie ve una versión a medias.
+          gh release create "v$n" MiAutoBox.apk version.json --draft --target main --title "Mi Auto Box $nombre" --notes "Instalador para Android."
+          gh release edit "v$n" --draft=false --latest
